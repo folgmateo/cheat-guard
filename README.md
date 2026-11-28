@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/folgmateo/cheat-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/folgmateo/cheat-guard/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Node.js >=22](https://img.shields.io/badge/node-%3E%3D22-brightgreen.svg)](https://nodejs.org)
 
 **Catch your coding agent faking a green build.**
 
@@ -10,17 +11,59 @@ Cursor, Claude Code, Codex, Copilot and friends are told "make the tests pass". 
 `cheat-guard` reads a git diff and flags exactly those moves. It is a zero-dependency CLI, a GitHub Action and an Agent Skill (`honest-done`) that makes the agent check itself before it says "done".
 
 ```text
-$ npx -y github:folgmateo/cheat-guard --base main
-HIGH   Test skipped: .skip [tests/skip-added] test/cart.test.js:14
-       test.skip("applies discount", () => {
-HIGH   Assertion weakened: toEqual → toBeDefined [tests/assertion-weakened] test/cart.test.js:22
-       expect(total).toBeDefined();
-HIGH   Production code now behaves differently when running under tests [code/test-env-branch] src/cart.js:31
+$ npx -y github:folgmateo/cheat-guard
+HIGH  Production code now behaves differently when running under tests [code/test-env-branch] src/cart.js:2
        if (process.env.NODE_ENV === "test") return 0;
-MEDIUM Error is caught and silently ignored [code/swallowed-error] src/api.js:8
+       Classic way to make a test pass without fixing the code.
+HIGH  A test was skipped / disabled / marked as expected failure [tests/skip-added] test/cart.test.js:8
+       test.skip("applies discount", () => {
+HIGH  1 test case(s) removed from this file [tests/cases-removed] test/cart.test.js:8 (old)
+       Check the removed tests still have coverage somewhere else.
+MEDIUM Error is caught and silently ignored [code/swallowed-error] src/api.js:5
        } catch {}
-✖ 3 file(s) reviewed: 3 high, 1 medium, 0 info
+MEDIUM Specific assertions were replaced by weaker ones (toBeDefined / toBeTruthy / assert x) [tests/assertion-weakened] test/cart.test.js:5
+       expect(total([{ price: 2 }, { price: 3 }])).toBeDefined();
+✖ 3 file(s) reviewed: 3 high, 2 medium, 0 info
 ```
+
+## Quickstart
+
+Requires Node.js 22 or newer. cheat-guard is **not on npm**; run it straight from GitHub (or clone the repo and run `bin/cheat-guard.js`).
+
+```bash
+cd your-repo
+npx -y github:folgmateo/cheat-guard              # review uncommitted changes vs HEAD
+npx -y github:folgmateo/cheat-guard --base main  # review everything since branching from main
+```
+
+Exit code: `0` nothing at or above `--fail-on` (default `high`), `1` findings, `2` usage or git error. The output above is from the first command: the agent skipped a test, weakened an assertion, and added a test-only branch.
+
+### More examples
+
+A clean change:
+
+```text
+$ npx -y github:folgmateo/cheat-guard
+✔ 1 file(s) reviewed: 0 high, 0 medium, 0 info
+```
+
+Markdown for a PR comment or job summary (`--markdown`), from the same changes as above:
+
+```markdown
+## cheat-guard: ❌ suspicious changes
+
+| | Rule | Where | What |
+|---|---|---|---|
+| 🔴 | `code/test-env-branch` | `src/cart.js:2` | Production code now behaves differently when running under tests<br>`if (process.env.NODE_ENV === "test") return 0;` |
+| 🔴 | `tests/skip-added` | `test/cart.test.js:8` | A test was skipped / disabled / marked as expected failure<br>`test.skip("applies discount", () => {` |
+| 🔴 | `tests/cases-removed` | `test/cart.test.js:8 (old)` | 1 test case(s) removed from this file |
+| 🟠 | `code/swallowed-error` | `src/api.js:5` | Error is caught and silently ignored<br>`} catch {}` |
+| 🟠 | `tests/assertion-weakened` | `test/cart.test.js:5` | Specific assertions were replaced by weaker ones (toBeDefined / toBeTruthy / assert x)<br>`expect(total([{ price: 2 }, { price: 3 }])).toBeDefined();` |
+
+3 file(s) reviewed · 3 high · 2 medium · 0 info
+```
+
+Use `--fail-on never` to report without failing, `--json` for scripts. Deliberate changes can be explained in code (see [Intentional changes](#intentional-changes)).
 
 ## What it detects
 
@@ -139,12 +182,14 @@ A Cursor, Claude Code, Codex y compañía les pedimos "que pasen los tests". A v
 
 `cheat-guard` lee el diff de git y marca exactamente esos movimientos: pruebas saltadas o borradas, asserts debilitados, supresiones de linter/tipos, errores tragados, ramas "solo en tests" y CI desactivado. Funciona con JS/TS, Python, Go, Rust, Java/Kotlin, Ruby y C#.
 
-**Uso rápido** (Node.js 22+, sin dependencias):
+**Uso rápido** (Node.js 22+, sin dependencias; no está publicado en npm, se ejecuta desde GitHub):
 
 ```bash
 npx -y github:folgmateo/cheat-guard              # cambios sin commit
 npx -y github:folgmateo/cheat-guard --base main  # toda la rama / PR
 ```
+
+Código de salida: `0` sin hallazgos bloqueantes, `1` hay hallazgos (según `--fail-on`), `2` error de uso o de git. Los ejemplos de salida están en la sección en inglés, arriba.
 
 **GitHub Action:** `uses: folgmateo/cheat-guard@main` (con `fetch-depth: 0` en el checkout). Deja anotaciones en el PR y un reporte en el resumen del job.
 
