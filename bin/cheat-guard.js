@@ -34,7 +34,7 @@ try {
       help: { type: "boolean", short: "h", default: false }, version: { type: "boolean", short: "v", default: false },
     },
   });
-} catch (e) { console.error(e.message); process.exit(2); }
+} catch (e) { console.error(`${e.message}\nRun cheat-guard --help for usage.`); process.exit(2); }
 const o = parsed.values;
 if (o.help) { console.log(HELP); process.exit(0); }
 if (o.version) { console.log(pkg.version); process.exit(0); }

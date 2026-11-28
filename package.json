@@ -38,5 +38,9 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/folgmateo/cheat-guard.git"
-  }
+  },
+  "bugs": {
+    "url": "https://github.com/folgmateo/cheat-guard/issues"
+  },
+  "homepage": "https://github.com/folgmateo/cheat-guard#readme"
 }

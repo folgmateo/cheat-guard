@@ -200,3 +200,62 @@ test("--exclude skips paths", () => {
   assert.equal(run(dir, "--exclude", "fixtures").status, 0);
   assert.equal(run(dir, "--exclude", "./fixtures/").status, 0);
 });
+
+test("parseDiff: removed/added lines that look like headers stay in the hunk", () => {
+  // a removed SQL comment ("-- x") appears as "--- x" in the diff
+  const diff = `diff --git a/db/schema.sql b/db/schema.sql
+--- a/db/schema.sql
++++ b/db/schema.sql
+@@ -1,3 +1,2 @@
+ create table t (id int);
+--- old comment
+-alter table t add c int;
++alter table t add c int; -- new comment
+`;
+  const [f] = parseDiff(diff);
+  assert.equal(f.path, "db/schema.sql");
+  assert.equal(f.oldPath, "db/schema.sql");
+  assert.deepEqual(f.removed, [{ line: 2, text: "-- old comment" }, { line: 3, text: "alter table t add c int;" }]);
+  assert.deepEqual(f.added, [{ line: 2, text: "alter table t add c int; -- new comment" }]);
+});
+
+test("parseDiff: an added line starting with '+++' is not a new file header", () => {
+  const diff = `diff --git a/x.c b/x.c
+--- a/x.c
++++ b/x.c
+@@ -1 +1,2 @@
+ int a;
++++counter;
+`;
+  const [f] = parseDiff(diff);
+  assert.equal(f.path, "x.c");
+  assert.deepEqual(f.added, [{ line: 2, text: "++counter;" }]);
+});
+
+test("parseDiff: empty context lines (whitespace stripped by tools) keep line numbers", () => {
+  const diff = `diff --git a/a.js b/a.js
+--- a/a.js
++++ b/a.js
+@@ -1,3 +1,3 @@
+ a
+
+-old
++new
+`;
+  const [f] = parseDiff(diff);
+  assert.deepEqual(f.removed, [{ line: 3, text: "old" }]);
+  assert.deepEqual(f.added, [{ line: 3, text: "new" }]);
+});
+
+test("non-ASCII file names are matched by path rules (core.quotePath=false)", () => {
+  const { dir } = makeRepo({ "test/café.test.js": 'test("a", () => {});\n' }, { "test/café.test.js": 'test.skip("a", () => {});\n' });
+  const r = review(getDiff({ cwd: dir }));
+  assert.equal(r.findings[0].rule, "tests/skip-added");
+  assert.equal(r.findings[0].file, "test/café.test.js");
+});
+
+test("CLI: unknown option points to --help", () => {
+  const r = run(process.cwd(), "--bogus");
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /Unknown option '--bogus'[\s\S]*--help/);
+});

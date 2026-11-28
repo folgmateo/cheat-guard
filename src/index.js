@@ -5,7 +5,8 @@ import { check } from "./rules.js";
 export { parseDiff, check };
 
 function git(args, cwd) {
-  return execFileSync("git", args, { cwd, encoding: "utf8", maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
+  // quotePath=false: keep non-ASCII file names readable so path-based rules (tests/, CI) still match
+  return execFileSync("git", ["-c", "core.quotePath=false", ...args], { cwd, encoding: "utf8", maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
 }
 
 /**
