@@ -1,0 +1,42 @@
+{
+  "name": "cheat-guard",
+  "version": "1.0.0",
+  "description": "Catch coding agents faking a green build: skipped/deleted tests, weakened assertions, suppressions, swallowed errors, test-only branches and neutered CI. Zero dependencies.",
+  "main": "src/index.js",
+  "bin": {
+    "cheat-guard": "bin/cheat-guard.js"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": [
+    "ai-agents",
+    "agent-skills",
+    "reward-hacking",
+    "code-review",
+    "testing",
+    "cursor",
+    "claude-code",
+    "codex",
+    "github-actions",
+    "ci"
+  ],
+  "author": "Mateo Folgar (https://github.com/folgmateo)",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "skills"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/folgmateo/cheat-guard.git"
+  }
+}

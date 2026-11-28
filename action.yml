@@ -1,0 +1,56 @@
+name: "cheat-guard"
+description: "Catch coding agents faking a green build: skipped/deleted tests, weakened assertions, suppressions, neutered CI"
+author: "Mateo Folgar"
+branding:
+  icon: shield
+  color: red
+inputs:
+  base:
+    description: "Git ref to compare against. Default: the PR base branch, or the previous commit on push."
+    required: false
+    default: ""
+  fail-on:
+    description: "high | medium | never"
+    required: false
+    default: "high"
+  exclude:
+    description: "Comma-separated paths to skip (fixtures, vendored code)"
+    required: false
+    default: ""
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24
+    - name: cheat-guard
+      shell: bash
+      env:
+        INPUT_BASE: ${{ inputs.base }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_EXCLUDE: ${{ inputs.exclude }}
+        PR_BASE: ${{ github.base_ref }}
+        PUSH_BEFORE: ${{ github.event.before }}
+      run: |
+        cg="$GITHUB_ACTION_PATH/bin/cheat-guard.js"
+        base="$INPUT_BASE"
+        if [ -z "$base" ] && [ -n "$PR_BASE" ]; then
+          git fetch --no-tags --quiet origin "$PR_BASE" || true
+          base="origin/$PR_BASE"
+        fi
+        if [ -z "$base" ] && [ -n "$PUSH_BEFORE" ] && git cat-file -e "$PUSH_BEFORE^{commit}" 2>/dev/null; then
+          base="$PUSH_BEFORE"
+        fi
+        if [ -z "$base" ] && git rev-parse --verify --quiet HEAD~1 >/dev/null; then base="HEAD~1"; fi
+        extra=()
+        if [ -n "$INPUT_EXCLUDE" ]; then extra+=(--exclude "$INPUT_EXCLUDE"); fi
+        if [ -n "$base" ]; then
+          echo "Comparing against $base"
+          src=(--base "$base")
+        else
+          echo "First commit: reviewing it in full"
+          git show --format= HEAD > "$RUNNER_TEMP/cheat-guard.diff"
+          src=(--diff "$RUNNER_TEMP/cheat-guard.diff")
+        fi
+        node "$cg" "${src[@]}" "${extra[@]}" --markdown --fail-on never >> "$GITHUB_STEP_SUMMARY" || true
+        node "$cg" "${src[@]}" "${extra[@]}" --fail-on "$INPUT_FAIL_ON"
